@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 
-const API = import.meta.env.VITE_API_URL || 'http://192.168.1.10:3001'
+const API = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '')
 
 function App() {
   const params = new URLSearchParams(window.location.search)
@@ -23,7 +23,7 @@ function Home() {
         {tables.map(t => (
           <div key={t} style={{border:'1px solid #ddd', padding:15, borderRadius:12}}>
             <h2>{t}</h2>
-            <img src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${window.location.origin}/?table=${t}`} alt={t} />
+            <img src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`${window.location.origin}/?table=${t}`)}`} alt={t} />
             <p>Scan to Order</p>
           </div>
         ))}
@@ -41,10 +41,15 @@ function Menu({ table }) {
   const [placed, setPlaced] = useState(false)
   const [orderId, setOrderId] = useState(null)
   const [status, setStatus] = useState('pending')
+  const [placing, setPlacing] = useState(false)
 
   useEffect(() => {
     fetch(`${API}/api/menu`)
-      .then(r => r.json()).then(setMenu)
+      .then(r => {
+        if (!r.ok) throw new Error('Menu load failed')
+        return r.json()
+      })
+      .then(setMenu)
       .catch(() => setMenu([
         {id:1,name:'Veg Biryani',price:180},
         {id:2,name:'Chicken Biryani',price:250},
@@ -76,21 +81,32 @@ function Menu({ table }) {
   const placeOrder = async () => {
     const items = menu.filter(m=>cart[m.id]).map(m=>({name:m.name, qty:cart[m.id], price:m.price}))
     if(items.length===0) return alert('Add items first')
-    const res = await fetch(`${API}/api/orders`, {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({table, items, total})
-    })
-    const data = await res.json().catch(() => null)
-    if (data && data.id) {
-      setOrderId(data.id)
-    } else {
-      // Server id return cheyyakapothe, latest order teesukuntam
-      const orders = await fetch(`${API}/api/orders`).then(r=>r.json()).catch(()=>[])
-      const mine = orders.filter(o=>o.table===table)
-      if (mine.length) setOrderId(mine[mine.length-1].id)
+
+    setPlacing(true)
+    try {
+      const res = await fetch(`${API}/api/orders`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({table, items, total})
+      })
+      if (!res.ok) throw new Error('Server error')
+
+      const data = await res.json().catch(() => null)
+      if (data && data.id) {
+        setOrderId(data.id)
+      } else {
+        const orders = await fetch(`${API}/api/orders`).then(r=>r.json()).catch(()=>[])
+        const mine = orders.filter(o=>o.table===table)
+        if (mine.length) setOrderId(mine[mine.length-1].id)
+      }
+
+      setStatus('pending')
+      setPlaced(true)
+      setCart({})
+    } catch (e) {
+      alert('Order vellaledu. Server connection check cheyyi.')
+    } finally {
+      setPlacing(false)
     }
-    setStatus('pending')
-    setPlaced(true); setCart({})
   }
 
   if (placed) {
@@ -128,7 +144,9 @@ function Menu({ table }) {
         </div>
       ))}
       <h2>Total: ₹{total}</h2>
-      <button onClick={placeOrder} style={{width:'100%', padding:14, background:'#22c55e', color:'white', fontSize:18, border:'none', borderRadius:10}}>Place Order</button>
+      <button onClick={placeOrder} disabled={placing} style={{width:'100%', padding:14, background:'#22c55e', color:'white', fontSize:18, border:'none', borderRadius:10, opacity: placing ? 0.6 : 1}}>
+        {placing ? 'Placing Order...' : 'Place Order'}
+      </button>
     </div>
   )
 }
@@ -143,11 +161,16 @@ function Kitchen() {
   useEffect(()=>{ load(); const t=setInterval(load, 2000); return ()=>clearInterval(t) }, [])
 
   const update = async (id, status) => {
-    await fetch(`${API}/api/orders/${id}`, {
-      method:'PATCH', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({status})
-    })
-    load()
+    try {
+      const res = await fetch(`${API}/api/orders/${id}`, {
+        method:'PATCH', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({status})
+      })
+      if (!res.ok) throw new Error('Update failed')
+      load()
+    } catch (e) {
+      alert('Status update avvaledu. Server connection check cheyyi.')
+    }
   }
 
   const activeOrders = orders.filter(o => o.status !== 'served')
