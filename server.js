@@ -1,5 +1,7 @@
 import express from 'express'
 import cors from 'cors'
+import path from 'path'
+import { fileURLToPath } from 'url'
 
 const app = express()
 app.use(cors())
@@ -28,6 +30,14 @@ app.patch('/api/orders/:id', (req,res)=>{
   const o = orders.find(x=>x.id==req.params.id)
   if(o) o.status = req.body.status
   res.json(o)
+})
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+app.use(express.static(path.join(__dirname, 'dist')))
+
+app.use((req,res)=>{
+  if(req.path.startsWith('/api')) return res.status(404).json({error:'Not found'})
+  res.sendFile(path.join(__dirname, 'dist', 'index.html'))
 })
 
 const PORT = process.env.PORT || 3001
