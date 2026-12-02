@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Table QR Codes - Print</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+  body{background:#fff;padding:20px}
+  h1{text-align:center;font-size:28px;margin-bottom:20px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .card{border:3px solid #000;border-radius:16px;padding:20px;text-align:center;page-break-inside:avoid}
+  .card h2{font-size:42px;margin-bottom:8px}
+  .card img{width:230px;height:230px}
+  .card p{font-size:18px;margin-top:10px;color:#333}
+  .card .scan{font-size:22px;font-weight:bold;margin-top:6px}
+  @media print{
+    body{padding:0}
+    h1{display:none}
+    .grid{gap:12px}
+    .card{padding:14px}
+  }
+</style>
+</head>
+<body>
+<h1>Scan to Order - Table QR Codes</h1>
+<div class="grid">
+  <div class="card"><h2>TABLE T1</h2><img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=http://192.168.1.10:5173/?table=T1"><p class="scan">📱 Scan to Order</p><p>No App Needed</p></div>
+  <div class="card"><h2>TABLE T2</h2><img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=http://192.168.1.10:5173/?table=T2"><p class="scan">📱 Scan to Order</p><p>No App Needed</p></div>
+  <div class="card"><h2>TABLE T3</h2><img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=http://192.168.1.10:5173/?table=T3"><p class="scan">📱 Scan to Order</p><p>No App Needed</p></div>
+  <div class="card"><h2>TABLE T4</h2><img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=http://192.168.1.10:5173/?table=T4"><p class="scan">📱 Scan to Order</p><p>No App Needed</p></div>
+  <div class="card"><h2>TABLE T5</h2><img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=http://192.168.1.10:5173/?table=T5"><p class="scan">📱 Scan to Order</p><p>No App Needed</p></div>
+  <div class="card"><h2>TABLE T6</h2><img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=http://192.168.1.10:5173/?table=T6"><p class="scan">📱 Scan to Order</p><p>No App Needed</p></div>
+</div>
+</body>
+</html>
