@@ -123,12 +123,9 @@ function Menu({ table }) {
   useEffect(() => {
     if (!placed || !orderId) return
     const loadStatus = () => {
-      fetch(`${API}/api/orders`)
+      fetch(`${API}/api/orders/${orderId}`)
         .then(r => r.json())
-        .then(orders => {
-          const my = orders.find(o => o.id === orderId)
-          if (my) setStatus(my.status)
-        })
+        .then(my => { if (my && my.status) setStatus(my.status) })
         .catch(() => {})
     }
     loadStatus()
@@ -156,10 +153,6 @@ function Menu({ table }) {
       const data = await res.json().catch(() => null)
       if (data && data.id) {
         setOrderId(data.id)
-      } else {
-        const orders = await fetch(`${API}/api/orders`).then(r=>r.json()).catch(()=>[])
-        const mine = orders.filter(o=>o.table===table)
-        if (mine.length) setOrderId(mine[mine.length-1].id)
       }
       setLastOrder(items)
       setStatus('pending')
@@ -341,22 +334,60 @@ function Menu({ table }) {
 
 function Kitchen() {
   const [orders, setOrders] = useState([])
-  const load = () => {
-    fetch(`${API}/api/orders`).then(r=>r.json()).then(setOrders).catch(()=>{})
+  const [pass, setPass] = useState(sessionStorage.getItem('adminPass') || '')
+  const [authed, setAuthed] = useState(false)
+  const [error, setError] = useState('')
+
+  const load = async (p) => {
+    try {
+      const res = await fetch(`${API}/api/orders`, { headers: { 'x-admin-password': p } })
+      if (!res.ok) throw new Error('wrong')
+      setOrders(await res.json())
+      setAuthed(true)
+      setError('')
+      sessionStorage.setItem('adminPass', p)
+    } catch {
+      setAuthed(false)
+      setError('Password tappu. Malli try cheyyi.')
+      sessionStorage.removeItem('adminPass')
+    }
   }
-  useEffect(()=>{ load(); const t=setInterval(load, 2000); return ()=>clearInterval(t) }, [])
+
+  useEffect(()=>{
+    if (!pass) return
+    load(pass)
+    const t=setInterval(()=>load(pass), 2000)
+    return ()=>clearInterval(t)
+  }, [authed])
+
   const update = async (id, status) => {
     try {
       const res = await fetch(`${API}/api/orders/${id}`, {
-        method:'PATCH', headers:{'Content-Type':'application/json'},
+        method:'PATCH',
+        headers:{'Content-Type':'application/json', 'x-admin-password': pass},
         body: JSON.stringify({status})
       })
       if (!res.ok) throw new Error('Update failed')
-      load()
+      load(pass)
     } catch (e) {
       alert('Status update avvaledu. Server connection check cheyyi.')
     }
   }
+
+  if (!authed) {
+    return (
+      <div style={{padding:30, textAlign:'center', fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111'}}>
+        <h1>🔐 Kitchen Login</h1>
+        <p>Dashboard chudataniki password enter cheyyi.</p>
+        <input type="password" value={pass} onChange={e=>setPass(e.target.value)} placeholder="Password"
+          style={{padding:12, borderRadius:10, border:'1px solid #ddd', fontSize:16, width:260}} />
+        <br/><br/>
+        <button onClick={()=>load(pass)} style={{padding:'12px 28px', background:'#dc2626', color:'white', border:'none', borderRadius:10, fontSize:16, fontWeight:'bold'}}>Login</button>
+        {error && <p style={{color:'#dc2626', fontWeight:'bold'}}>{error}</p>}
+      </div>
+    )
+  }
+
   const activeOrders = orders.filter(o => o.status !== 'served')
   return (
     <div style={{padding:20, fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111'}}>
