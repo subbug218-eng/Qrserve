@@ -60,23 +60,51 @@ function App() {
   return <Home />
 }
 
+// HOME - QR PRINT CARDS
 function Home() {
-  const tables = ['T1','T2','T3','T4','T5','T6']
+  const tables = ['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10']
+
   return (
     <div style={{padding:20, textAlign:'center', fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111'}}>
-      <h1 style={{color:'#111'}}>🍽️ Pithapuram Vari Thaluka</h1>
-      <p style={{color:'#111'}}>Scan any table QR to order</p>
-      <div style={{display:'flex', flexWrap:'wrap', gap:20, justifyContent:'center'}}>
-        {tables.map(t => (
-          <div key={t} style={{border:'1px solid #ddd', padding:15, borderRadius:12, background:'white', color:'#111'}}>
-            <h2 style={{color:'#111'}}>{t}</h2>
-            <img src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`${window.location.origin}/?table=${t}`)}`} alt={t} />
-            <p style={{color:'#111'}}>Scan to Order</p>
-          </div>
-        ))}
+      <div className="no-print" style={{maxWidth:700, margin:'auto'}}>
+        <h1 style={{color:'#111'}}>🍽️ Pithapuram Vari Thaluka</h1>
+        <p style={{color:'#333'}}>Table QR cards print cheyyadaniki kinda button click cheyyi.</p>
+        <button
+          onClick={() => window.print()}
+          style={{padding:'14px 24px', background:'#dc2626', color:'white', border:'none', borderRadius:12, fontSize:18, fontWeight:'bold', margin:'14px 0 24px'}}
+        >
+          🖨️ Print QR Cards
+        </button>
+        <p style={{color:'#555', marginBottom:20}}>Print ayyaka cards cut chesi prathi table meeda pettukovachu.</p>
+        <a href="/?kitchen=1">Open Kitchen Dashboard →</a>
       </div>
-      <br/>
-      <a href="/?kitchen=1">Open Kitchen Dashboard →</a>
+
+      <div className="qr-grid">
+        {tables.map(t => {
+          const url = `${window.location.origin}/?table=${t}`
+          return (
+            <div key={t} className="qr-card">
+              <div className="qr-header">
+                <div style={{fontSize:30}}>🍽️</div>
+                <h2>Pithapuram Vari Thaluka</h2>
+                <p>Authentic Taste • Fresh & Hot</p>
+              </div>
+
+              <div className="table-badge">TABLE {t}</div>
+
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data=${encodeURIComponent(url)}`}
+                alt={t}
+                className="qr-img"
+              />
+
+              <h3>QR Scan Cheyyi</h3>
+              <p className="qr-steps">Menu chudu → Items select cheyyi → Order confirm cheyyi</p>
+              <p className="qr-note">Nee order direct ga kitchen ki velthundi</p>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
