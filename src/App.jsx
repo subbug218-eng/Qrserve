@@ -67,14 +67,14 @@ function Home() {
   const tables = ['T1','T2','T3','T4','T5','T6']
   return (
     <div style={{padding:20, textAlign:'center', fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111'}}>
-      <h1>🍽️ Pithapuram Vari Thaluka</h1>
-      <p>Scan any table QR to order</p>
+      <h1 style={{color:'#111'}}>🍽️ Pithapuram Vari Thaluka</h1>
+      <p style={{color:'#111'}}>Scan any table QR to order</p>
       <div style={{display:'flex', flexWrap:'wrap', gap:20, justifyContent:'center'}}>
         {tables.map(t => (
-          <div key={t} style={{border:'1px solid #ddd', padding:15, borderRadius:12, background:'white'}}>
-            <h2>{t}</h2>
+          <div key={t} style={{border:'1px solid #ddd', padding:15, borderRadius:12, background:'white', color:'#111'}}>
+            <h2 style={{color:'#111'}}>{t}</h2>
             <img src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`${window.location.origin}/?table=${t}`)}`} alt={t} />
-            <p>Scan to Order</p>
+            <p style={{color:'#111'}}>Scan to Order</p>
           </div>
         ))}
       </div>
@@ -149,8 +149,8 @@ function Menu({ table }) {
     const current = steps.indexOf(status)
     return (
       <div style={{padding:30, textAlign:'center', fontFamily:'sans-serif', maxWidth:500, margin:'auto', background:'#fff8f0', minHeight:'100vh', color:'#111'}}>
-        <h1>✅ Order Placed!</h1>
-        <p>Table {table} {orderId ? `- Order #${orderId}` : ''}</p>
+        <h1 style={{color:'#14532d'}}>✅ Order Placed!</h1>
+        <p style={{color:'#111'}}>Table {table} {orderId ? `- Order #${orderId}` : ''}</p>
         <h2 style={{background:'#dcfce7', color:'#14532d', padding:12, borderRadius:10}}>{labels[status] || status}</h2>
         <div style={{textAlign:'left', margin:'20px 0'}}>
           {steps.map((s,i)=>(
@@ -159,8 +159,8 @@ function Menu({ table }) {
             </div>
           ))}
         </div>
-        <p>Status automatic ga update avuthundi, refresh cheyyalsina avasaram ledu.</p>
-        <button onClick={()=>{setPlaced(false); setOrderId(null); setStatus('pending')}} style={{padding:12, borderRadius:10}}>Order More</button>
+        <p style={{color:'#111'}}>Status automatic ga update avuthundi, refresh cheyyalsina avasaram ledu.</p>
+        <button onClick={()=>{setPlaced(false); setOrderId(null); setStatus('pending')}} style={{padding:12, borderRadius:10, background:'#dc2626', color:'white', border:'none', fontWeight:'bold'}}>Order More</button>
       </div>
     )
   }
@@ -182,8 +182,8 @@ function Menu({ table }) {
       {/* HEADER BANNER */}
       <div style={{background:'linear-gradient(135deg,#dc2626,#ea580c)', color:'white', padding:'28px 20px', textAlign:'center'}}>
         <div style={{fontSize:40}}>🍽️</div>
-        <h1 style={{margin:'6px 0', fontSize:26}}>Pithapuram Vari Thaluka</h1>
-        <p style={{margin:0, opacity:0.9}}>Authentic Taste • Fresh & Hot</p>
+        <h1 style={{margin:'6px 0', fontSize:26, color:'white'}}>Pithapuram Vari Thaluka</h1>
+        <p style={{margin:0, opacity:0.9, color:'white'}}>Authentic Taste • Fresh & Hot</p>
         <div style={{display:'inline-block', marginTop:12, background:'white', color:'#dc2626', padding:'6px 16px', borderRadius:20, fontWeight:'bold'}}>Table {table}</div>
       </div>
 
@@ -208,13 +208,13 @@ function Menu({ table }) {
               {CAT_EMOJI[cat] || '🍽️'} {cat}
             </h2>
             {filtered.filter(m=>m.cat===cat).map(m=>(
-              <div key={m.id} style={{display:'flex', justifyContent:'space-between', alignItems:'center', background:'white', padding:14, marginBottom:10, borderRadius:14, boxShadow:'0 2px 8px rgba(0,0,0,0.08)'}}>
+              <div key={m.id} style={{display:'flex', justifyContent:'space-between', alignItems:'center', background:'white', padding:14, marginBottom:10, borderRadius:14, boxShadow:'0 2px 8px rgba(0,0,0,0.08)', color:'#111'}}>
                 <div style={{paddingRight:10}}>
                   <div style={{display:'flex', alignItems:'center', gap:6}}>
                     <span style={{display:'inline-flex', width:16, height:16, border:`2px solid ${isVeg(m) ? '#16a34a' : '#dc2626'}`, borderRadius:4, alignItems:'center', justifyContent:'center', flexShrink:0}}>
                       <span style={{width:8, height:8, borderRadius:'50%', background: isVeg(m) ? '#16a34a' : '#dc2626'}}></span>
                     </span>
-                    <b style={{fontSize:15}}>{m.name}</b>
+                    <b style={{fontSize:15, color:'#111'}}>{m.name}</b>
                   </div>
                   <div style={{marginTop:5, color:'#16a34a', fontWeight:'bold', fontSize:16}}>₹{m.price}</div>
                 </div>
@@ -232,11 +232,11 @@ function Menu({ table }) {
           </div>
         ))}
 
-        {filtered.length===0 && <p style={{textAlign:'center', padding:30}}>Items emi dorakaledu. Vere peru try cheyyi.</p>}
+        {filtered.length===0 && <p style={{textAlign:'center', padding:30, color:'#111'}}>Items emi dorakaledu. Vere peru try cheyyi.</p>}
       </div>
 
       {/* BOTTOM BAR */}
-      <div style={{position:'fixed', bottom:0, left:0, right:0, background:'white', borderTop:'1px solid #eee', padding:12, boxShadow:'0 -3px 12px rgba(0,0,0,0.1)'}}>
+      <div style={{position:'fixed', bottom:0, left:0, right:0, background:'white', borderTop:'1px solid #eee', padding:12, boxShadow:'0 -3px 12px rgba(0,0,0,0.1)', color:'#111'}}>
         <div style={{maxWidth:500, margin:'auto'}}>
           <div style={{display:'flex', justifyContent:'space-between', marginBottom:8}}><b>{itemCount} items</b><b>Total: ₹{total}</b></div>
           <button onClick={placeOrder} disabled={placing} style={{width:'100%', padding:14, background: itemCount ? '#22c55e' : '#9ca3af', color:'white', fontSize:18, border:'none', borderRadius:12, opacity: placing ? 0.6 : 1, fontWeight:'bold'}}>
@@ -270,16 +270,16 @@ function Kitchen() {
   const activeOrders = orders.filter(o => o.status !== 'served')
   return (
     <div style={{padding:20, fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111'}}>
-      <h1>👨‍🍳 Kitchen Dashboard</h1>
-      <p>{activeOrders.length} Active Orders | Auto-refresh every 2 sec</p>
-      {activeOrders.length===0 && <p>No active orders. Phone lo order pettu.</p>}
+      <h1 style={{color:'#111'}}>👨‍🍳 Kitchen Dashboard</h1>
+      <p style={{color:'#111'}}>{activeOrders.length} Active Orders | Auto-refresh every 2 sec</p>
+      {activeOrders.length===0 && <p style={{color:'#111'}}>No active orders. Phone lo order pettu.</p>}
       <div style={{display:'flex', flexWrap:'wrap', gap:15}}>
         {activeOrders.map(o=>(
-          <div key={o.id} style={{border:'2px solid #333', padding:15, borderRadius:12, width:260, background: o.status==='ready' ? '#dcfce7' : '#fff'}}>
-            <h2>Table {o.table} - #{o.id}</h2>
-            <p>Status: <b>{o.status}</b></p>
-            {o.items?.map((it,i)=><div key={i}>{it.qty} x {it.name}</div>)}
-            <p><b>Total: ₹{o.total}</b></p>
+          <div key={o.id} style={{border:'2px solid #333', padding:15, borderRadius:12, width:260, background: o.status==='ready' ? '#dcfce7' : '#fff', color:'#111'}}>
+            <h2 style={{color:'#111'}}>Table {o.table} - #{o.id}</h2>
+            <p style={{color:'#111'}}>Status: <b>{o.status}</b></p>
+            {o.items?.map((it,i)=><div key={i} style={{color:'#111'}}>{it.qty} x {it.name}</div>)}
+            <p style={{color:'#111'}}><b>Total: ₹{o.total}</b></p>
             <button onClick={()=>update(o.id,'preparing')}>Preparing</button>{' '}
             <button onClick={()=>update(o.id,'ready')}>Ready ✅</button>{' '}
             <button onClick={()=>update(o.id,'served')}>Served</button>
