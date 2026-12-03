@@ -1,118 +1,84 @@
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+const express = require('express')
+const cors = require('cors')
+const path = require('path')
 
-body {
-  font-family: sans-serif;
-  background: #fff8f0;
-  color: #111;
-}
+const app = express()
+app.use(cors())
+app.use(express.json())
 
-:root {
-  color-scheme: light;
-}
+const PORT = process.env.PORT || 4000
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'thaluka123'
 
-.qr-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 20px;
-  max-width: 1100px;
-  margin: 24px auto 0;
-}
+let orders = []
+let nextId = 1
+let calls = []
+let nextCallId = 1
 
-.qr-card {
-  background: white;
-  border: 2px dashed #d1d5db;
-  border-radius: 22px;
-  padding: 18px;
-  text-align: center;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
-  break-inside: avoid;
-}
-
-.qr-header {
-  background: linear-gradient(135deg, #dc2626, #ea580c);
-  color: white;
-  border-radius: 16px;
-  padding: 16px 10px;
-}
-
-.qr-header h2 {
-  margin: 4px 0;
-  font-size: 21px;
-  color: white;
-}
-
-.qr-header p {
-  margin: 0;
-  font-size: 13px;
-  color: white;
-  opacity: 0.95;
-}
-
-.table-badge {
-  display: inline-block;
-  margin: 16px 0 10px;
-  background: #111827;
-  color: white;
-  padding: 8px 22px;
-  border-radius: 999px;
-  font-size: 22px;
-  font-weight: bold;
-  letter-spacing: 1px;
-}
-
-.qr-img {
-  width: 220px;
-  height: 220px;
-  max-width: 100%;
-}
-
-.qr-card h3 {
-  margin: 10px 0 6px;
-  font-size: 24px;
-  color: #dc2626;
-}
-
-.qr-steps {
-  color: #111;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.qr-note {
-  margin-top: 8px;
-  color: #16a34a;
-  font-weight: bold;
-  font-size: 13px;
-}
-
-@media print {
-  @page {
-    size: A4;
-    margin: 10mm;
+function requireAdmin(req, res, next) {
+  const pass = req.headers['x-admin-password']
+  if (pass !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: 'Unauthorized' })
   }
-
-  body {
-    background: white;
-  }
-
-  .no-print {
-    display: none !important;
-  }
-
-  .qr-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12mm;
-    max-width: none;
-    margin: 0;
-  }
-
-  .qr-card {
-    box-shadow: none;
-    border: 2px dashed #9ca3af;
-    page-break-inside: avoid;
-  }
+  next()
 }
+
+app.post('/api/orders', (req, res) => {
+  const { table, items, total } = req.body
+  if (!table || !items || items.length === 0) {
+    return res.status(400).json({ error: 'Invalid order' })
+  }
+  const order = {
+    id: nextId++,
+    table,
+    items,
+    total,
+    status: 'pending',
+    createdAt: new Date().toISOString()
+  }
+  orders.push(order)
+  res.json(order)
+})
+
+app.get('/api/orders', requireAdmin, (req, res) => {
+  res.json(orders)
+})
+
+app.get('/api/orders/:id', (req, res) => {
+  const order = orders.find(o => o.id === Number(req.params.id))
+  if (!order) return res.status(404).json({ error: 'Order not found' })
+  res.json(order)
+})
+
+app.patch('/api/orders/:id', requireAdmin, (req, res) => {
+  const order = orders.find(o => o.id === Number(req.params.id))
+  if (!order) return res.status(404).json({ error: 'Order not found' })
+  if (req.body.status) order.status = req.body.status
+  res.json(order)
+})
+
+// CALL WAITER
+app.post('/api/calls', (req, res) => {
+  const { table } = req.body
+  if (!table) return res.status(400).json({ error: 'Table required' })
+  const call = { id: nextCallId++, table, done: false, createdAt: new Date().toISOString() }
+  calls.push(call)
+  res.json(call)
+})
+
+app.get('/api/calls', requireAdmin, (req, res) => {
+  res.json(calls.filter(c => !c.done))
+})
+
+app.patch('/api/calls/:id', requireAdmin, (req, res) => {
+  const call = calls.find(c => c.id === Number(req.params.id))
+  if (!call) return res.status(404).json({ error: 'Call not found' })
+  call.done = true
+  res.json(call)
+})
+
+app.use(express.static(path.join(__dirname, '../dist')))
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, '../dist/index.html'))
+})
+
+app.listen(PORT, () => console.log('Server running on port', PORT))
