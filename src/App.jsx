@@ -403,6 +403,57 @@ function Kitchen() {
     }
   }
 
+  const printBill = (o) => {
+    const win = window.open('', '_blank', 'width=420,height=640')
+    if (!win) return alert('Popup blocked ayindi. Browser lo popups allow cheyyi.')
+    const now = new Date().toLocaleString('en-IN')
+    const rows = (o.items || []).map(it => `
+      <tr>
+        <td>${it.name}</td>
+        <td style="text-align:center">${it.qty}</td>
+        <td style="text-align:right">₹${it.price}</td>
+        <td style="text-align:right">₹${it.qty * it.price}</td>
+      </tr>`).join('')
+    win.document.write(`
+      <html>
+      <head>
+        <title>Bill - Order #${o.id}</title>
+        <style>
+          body { font-family: monospace; width: 300px; margin: 0 auto; padding: 10px; color:#000; }
+          h2 { text-align:center; margin:4px 0; font-size:18px; }
+          .sub { text-align:center; font-size:12px; margin:2px 0; }
+          .line { border-top:1px dashed #000; margin:8px 0; }
+          table { width:100%; border-collapse:collapse; font-size:13px; }
+          th { border-bottom:1px dashed #000; padding:4px 2px; text-align:left; }
+          td { padding:4px 2px; }
+          .total { font-size:16px; font-weight:bold; }
+          .thanks { text-align:center; margin-top:10px; font-size:13px; }
+        </style>
+      </head>
+      <body>
+        <h2>Pithapuram Vari Thaluka</h2>
+        <p class="sub">Authentic Taste • Fresh & Hot</p>
+        <div class="line"></div>
+        <p style="font-size:13px; margin:2px 0">Bill No: #${o.id}<br/>Table: ${o.table}<br/>Date: ${now}</p>
+        <div class="line"></div>
+        <table>
+          <tr><th>Item</th><th style="text-align:center">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr>
+          ${rows}
+        </table>
+        <div class="line"></div>
+        <table>
+          <tr class="total"><td>TOTAL</td><td style="text-align:right">₹${o.total}</td></tr>
+        </table>
+        <div class="line"></div>
+        <p class="thanks">Thank You! Visit Again 🙏</p>
+      </body>
+      </html>
+    `)
+    win.document.close()
+    win.focus()
+    setTimeout(() => win.print(), 300)
+  }
+
   if (!authed) {
     return (
       <div style={{padding:30, textAlign:'center', fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111'}}>
@@ -418,6 +469,7 @@ function Kitchen() {
   }
 
   const activeOrders = orders.filter(o => o.status !== 'served')
+  const servedOrders = orders.filter(o => o.status === 'served').slice().reverse()
   return (
     <div style={{padding:20, fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111'}}>
       <h1 style={{color:'#111'}}>👨‍🍳 Kitchen Dashboard</h1>
@@ -435,10 +487,27 @@ function Kitchen() {
             <p style={{color:'#111'}}><b>Total: ₹{o.total}</b></p>
             <button onClick={()=>update(o.id,'preparing')}>Preparing</button>{' '}
             <button onClick={()=>update(o.id,'ready')}>Ready ✅</button>{' '}
-            <button onClick={()=>update(o.id,'served')}>Served</button>
+            <button onClick={()=>update(o.id,'served')}>Served</button>{' '}
+            <button onClick={()=>printBill(o)} style={{background:'#111', color:'white', border:'none', borderRadius:6, padding:'4px 10px', fontWeight:'bold'}}>🖨️ Bill</button>
           </div>
         ))}
       </div>
+
+      {servedOrders.length > 0 && (
+        <div style={{marginTop:30}}>
+          <h2 style={{color:'#111'}}>✅ Completed Orders (Bill Print Kosam)</h2>
+          <div style={{display:'flex', flexWrap:'wrap', gap:12}}>
+            {servedOrders.map(o=>(
+              <div key={o.id} style={{border:'1px solid #999', padding:12, borderRadius:10, width:220, background:'#f3f4f6', color:'#111'}}>
+                <b>Table {o.table} - #{o.id}</b>
+                <div style={{fontSize:13, margin:'6px 0'}}>{o.items?.map(it=>`${it.qty}× ${it.name}`).join(', ')}</div>
+                <div><b>₹{o.total}</b></div>
+                <button onClick={()=>printBill(o)} style={{marginTop:8, background:'#111', color:'white', border:'none', borderRadius:6, padding:'6px 12px', fontWeight:'bold'}}>🖨️ Print Bill</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
