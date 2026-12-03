@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 
 const API = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 
@@ -337,12 +337,41 @@ function Kitchen() {
   const [pass, setPass] = useState(sessionStorage.getItem('adminPass') || '')
   const [authed, setAuthed] = useState(false)
   const [error, setError] = useState('')
+  const [soundOn, setSoundOn] = useState(false)
+  const audioRef = useRef(null)
+  const seenIdsRef = useRef(new Set())
+  const firstLoadRef = useRef(true)
+
+  const beep = () => {
+    if (!audioRef.current) return
+    const ctx = audioRef.current
+    ;[0, 0.35, 0.7].forEach(delay => {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.connect(gain); gain.connect(ctx.destination)
+      osc.frequency.value = 880
+      gain.gain.value = 0.3
+      osc.start(ctx.currentTime + delay)
+      osc.stop(ctx.currentTime + delay + 0.25)
+    })
+  }
+
+  const enableSound = () => {
+    audioRef.current = new (window.AudioContext || window.webkitAudioContext)()
+    setSoundOn(true)
+    setTimeout(beep, 100)
+  }
 
   const load = async (p) => {
     try {
       const res = await fetch(`${API}/api/orders`, { headers: { 'x-admin-password': p } })
       if (!res.ok) throw new Error('wrong')
-      setOrders(await res.json())
+      const data = await res.json()
+      const newOnes = data.filter(o => o.status === 'pending' && !seenIdsRef.current.has(o.id))
+      if (!firstLoadRef.current && newOnes.length > 0) beep()
+      data.forEach(o => seenIdsRef.current.add(o.id))
+      firstLoadRef.current = false
+      setOrders(data)
       setAuthed(true)
       setError('')
       sessionStorage.setItem('adminPass', p)
@@ -393,6 +422,9 @@ function Kitchen() {
     <div style={{padding:20, fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111'}}>
       <h1 style={{color:'#111'}}>👨‍🍳 Kitchen Dashboard</h1>
       <p style={{color:'#111'}}>{activeOrders.length} Active Orders | Auto-refresh every 2 sec</p>
+      <button onClick={enableSound} style={{padding:'10px 20px', borderRadius:10, border:'none', background: soundOn ? '#22c55e' : '#dc2626', color:'white', fontWeight:'bold', fontSize:15, marginBottom:14}}>
+        {soundOn ? '🔔 Sound ON undi' : '🔕 Sound ON Cheyyi (Important!)'}
+      </button>
       {activeOrders.length===0 && <p style={{color:'#111'}}>No active orders. Phone lo order pettu.</p>}
       <div style={{display:'flex', flexWrap:'wrap', gap:15}}>
         {activeOrders.map(o=>(
