@@ -34,7 +34,6 @@ const MENU = [
   ...M('Beverages', [['Assorted Cold Drinks 300ml',49],['Packaged Drinking Water',20],['Fresh Lime Water',59],['Fresh Lime Soda',30],['Irani Tea',35],['Coffee',35]]),
 ].map((m, i) => ({ id: i + 1, ...m }))
 
-// Veg / Non-veg detect
 const NONVEG_WORDS = ['chicken','mutton','egg','fish','prawn','gosht','haleem','paya','shorba','tangadi','murgh','non-veg','non veg','party pack','platter','keema','laal maas','rogan','kebab','tikka chicken']
 function isVeg(item) {
   const text = (item.name + ' ' + item.cat).toLowerCase()
@@ -56,13 +55,11 @@ function App() {
   const params = new URLSearchParams(window.location.search)
   const kitchenMode = params.get('kitchen') === '1'
   const table = params.get('table') || 'T1'
-
   if (kitchenMode) return <Kitchen />
   if (params.get('table')) return <Menu table={table} />
   return <Home />
 }
 
-// HOME - QR CODES
 function Home() {
   const tables = ['T1','T2','T3','T4','T5','T6']
   return (
@@ -84,15 +81,16 @@ function Home() {
   )
 }
 
-// MENU - CUSTOMER
 function Menu({ table }) {
   const [cart, setCart] = useState({})
   const [placed, setPlaced] = useState(false)
+  const [showCart, setShowCart] = useState(false)
   const [orderId, setOrderId] = useState(null)
   const [status, setStatus] = useState('pending')
   const [placing, setPlacing] = useState(false)
   const [search, setSearch] = useState('')
   const [vegOnly, setVegOnly] = useState(false)
+  const [lastOrder, setLastOrder] = useState([])
 
   useEffect(() => {
     if (!placed || !orderId) return
@@ -112,11 +110,13 @@ function Menu({ table }) {
 
   const add = (id) => setCart(c => ({...c, [id]:(c[id]||0)+1}))
   const remove = (id) => setCart(c => ({...c, [id]:Math.max(0,(c[id]||0)-1)}))
-  const total = MENU.reduce((s,m)=> s + (cart[m.id]||0)*m.price, 0)
-  const itemCount = Object.values(cart).reduce((s,q)=>s+q,0)
+  const removeItem = (id) => setCart(c => ({...c, [id]:0}))
+  const cartItems = MENU.filter(m => cart[m.id] > 0)
+  const total = cartItems.reduce((s,m)=> s + cart[m.id]*m.price, 0)
+  const itemCount = cartItems.reduce((s,m)=>s+cart[m.id],0)
 
   const placeOrder = async () => {
-    const items = MENU.filter(m=>cart[m.id]).map(m=>({name:m.name, qty:cart[m.id], price:m.price}))
+    const items = cartItems.map(m=>({name:m.name, qty:cart[m.id], price:m.price}))
     if(items.length===0) return alert('Add items first')
     setPlacing(true)
     try {
@@ -133,7 +133,9 @@ function Menu({ table }) {
         const mine = orders.filter(o=>o.table===table)
         if (mine.length) setOrderId(mine[mine.length-1].id)
       }
+      setLastOrder(items)
       setStatus('pending')
+      setShowCart(false)
       setPlaced(true)
       setCart({})
     } catch (e) {
@@ -147,11 +149,23 @@ function Menu({ table }) {
     const steps = ['pending','preparing','ready','served']
     const labels = {pending:'⏳ Pending', preparing:'👨‍🍳 Preparing', ready:'✅ Ready', served:'🍽️ Served'}
     const current = steps.indexOf(status)
+    const lastTotal = lastOrder.reduce((s,i)=>s+i.qty*i.price,0)
     return (
       <div style={{padding:30, textAlign:'center', fontFamily:'sans-serif', maxWidth:500, margin:'auto', background:'#fff8f0', minHeight:'100vh', color:'#111'}}>
         <h1 style={{color:'#14532d'}}>✅ Order Placed!</h1>
         <p style={{color:'#111'}}>Table {table} {orderId ? `- Order #${orderId}` : ''}</p>
         <h2 style={{background:'#dcfce7', color:'#14532d', padding:12, borderRadius:10}}>{labels[status] || status}</h2>
+        {lastOrder.length > 0 && (
+          <div style={{background:'white', padding:16, borderRadius:12, textAlign:'left', margin:'16px 0', boxShadow:'0 2px 8px rgba(0,0,0,0.08)'}}>
+            <h3 style={{marginTop:0, color:'#111'}}>Your Order</h3>
+            {lastOrder.map((it,i)=>(
+              <div key={i} style={{display:'flex', justifyContent:'space-between', padding:'6px 0', color:'#111'}}>
+                <span>{it.qty} × {it.name}</span><b>₹{it.qty*it.price}</b>
+              </div>
+            ))}
+            <div style={{borderTop:'1px solid #eee', marginTop:8, paddingTop:8, display:'flex', justifyContent:'space-between', color:'#111'}}><b>Total</b><b>₹{lastTotal}</b></div>
+          </div>
+        )}
         <div style={{textAlign:'left', margin:'20px 0'}}>
           {steps.map((s,i)=>(
             <div key={s} style={{padding:10, marginBottom:8, borderRadius:8, background: i<=current ? '#22c55e' : '#eee', color: i<=current ? 'white' : '#333'}}>
@@ -160,7 +174,66 @@ function Menu({ table }) {
           ))}
         </div>
         <p style={{color:'#111'}}>Status automatic ga update avuthundi, refresh cheyyalsina avasaram ledu.</p>
-        <button onClick={()=>{setPlaced(false); setOrderId(null); setStatus('pending')}} style={{padding:12, borderRadius:10, background:'#dc2626', color:'white', border:'none', fontWeight:'bold'}}>Order More</button>
+        <button onClick={()=>{setPlaced(false); setOrderId(null); setStatus('pending'); setLastOrder([])}} style={{padding:12, borderRadius:10, background:'#dc2626', color:'white', border:'none', fontWeight:'bold'}}>Order More</button>
+      </div>
+    )
+  }
+
+  if (showCart) {
+    return (
+      <div style={{fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111', paddingBottom:170}}>
+        <div style={{background:'linear-gradient(135deg,#dc2626,#ea580c)', color:'white', padding:'24px 20px', textAlign:'center'}}>
+          <h1 style={{margin:0, fontSize:26, color:'white'}}>🛒 Your Cart</h1>
+          <p style={{margin:'6px 0 0', color:'white'}}>Table {table} • Order confirm cheyyadaniki mundu check cheyyi</p>
+        </div>
+
+        <div style={{maxWidth:500, margin:'auto', padding:16}}>
+          {cartItems.length === 0 ? (
+            <div style={{background:'white', padding:24, borderRadius:14, textAlign:'center'}}>
+              <div style={{fontSize:42}}>🛒</div>
+              <h2 style={{color:'#111'}}>Cart empty ga undi</h2>
+              <p style={{color:'#555'}}>Menu nundi items add cheyyi.</p>
+              <button onClick={()=>setShowCart(false)} style={{padding:'12px 20px', borderRadius:10, background:'#dc2626', color:'white', border:'none', fontWeight:'bold'}}>Back to Menu</button>
+            </div>
+          ) : (
+            <>
+              {cartItems.map(m=>(
+                <div key={m.id} style={{background:'white', padding:14, marginBottom:10, borderRadius:14, boxShadow:'0 2px 8px rgba(0,0,0,0.08)'}}>
+                  <div style={{display:'flex', justifyContent:'space-between', gap:10}}>
+                    <div>
+                      <b style={{color:'#111'}}>{m.name}</b>
+                      <div style={{color:'#555', marginTop:4}}>₹{m.price} each</div>
+                    </div>
+                    <b style={{color:'#16a34a'}}>₹{m.price * cart[m.id]}</b>
+                  </div>
+                  <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginTop:12}}>
+                    <div style={{display:'flex', alignItems:'center', gap:6, background:'#22c55e', borderRadius:10, padding:4}}>
+                      <button onClick={()=>remove(m.id)} style={{width:32, height:32, borderRadius:8, border:'none', background:'white', color:'#16a34a', fontSize:18, fontWeight:'bold'}}>-</button>
+                      <span style={{minWidth:20, textAlign:'center', color:'white', fontWeight:'bold'}}>{cart[m.id]}</span>
+                      <button onClick={()=>add(m.id)} style={{width:32, height:32, borderRadius:8, border:'none', background:'white', color:'#16a34a', fontSize:18, fontWeight:'bold'}}>+</button>
+                    </div>
+                    <button onClick={()=>removeItem(m.id)} style={{padding:'8px 12px', borderRadius:9, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontWeight:'bold'}}>Remove</button>
+                  </div>
+                </div>
+              ))}
+
+              <div style={{background:'white', padding:16, borderRadius:14, marginTop:16, boxShadow:'0 2px 8px rgba(0,0,0,0.08)'}}>
+                <div style={{display:'flex', justifyContent:'space-between', color:'#111'}}><span>Items</span><b>{itemCount}</b></div>
+                <div style={{display:'flex', justifyContent:'space-between', color:'#111', marginTop:8}}><span>Subtotal</span><b>₹{total}</b></div>
+                <div style={{borderTop:'1px solid #eee', marginTop:10, paddingTop:10, display:'flex', justifyContent:'space-between', fontSize:18, color:'#111'}}><b>Total</b><b>₹{total}</b></div>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div style={{position:'fixed', bottom:0, left:0, right:0, background:'white', borderTop:'1px solid #eee', padding:12, boxShadow:'0 -3px 12px rgba(0,0,0,0.1)'}}>
+          <div style={{maxWidth:500, margin:'auto'}}>
+            <button onClick={()=>setShowCart(false)} style={{width:'100%', padding:13, background:'white', color:'#dc2626', fontSize:16, border:'2px solid #dc2626', borderRadius:12, fontWeight:'bold', marginBottom:8}}>← Back to Menu</button>
+            <button onClick={placeOrder} disabled={placing || cartItems.length===0} style={{width:'100%', padding:14, background: cartItems.length ? '#22c55e' : '#9ca3af', color:'white', fontSize:18, border:'none', borderRadius:12, opacity: placing ? 0.6 : 1, fontWeight:'bold'}}>
+              {placing ? 'Placing Order...' : `Confirm Order • ₹${total}`}
+            </button>
+          </div>
+        </div>
       </div>
     )
   }
@@ -171,15 +244,13 @@ function Menu({ table }) {
   )
   const cats = [...new Set(filtered.map(m => m.cat))]
   const allCats = [...new Set(MENU.map(m => m.cat))]
-
   const goToCat = (cat) => {
     const el = document.getElementById('cat-' + cat)
     if (el) el.scrollIntoView({ behavior:'smooth' })
   }
 
   return (
-    <div style={{fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111', paddingBottom:100}}>
-      {/* HEADER BANNER */}
+    <div style={{fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111', paddingBottom:110}}>
       <div style={{background:'linear-gradient(135deg,#dc2626,#ea580c)', color:'white', padding:'28px 20px', textAlign:'center'}}>
         <div style={{fontSize:40}}>🍽️</div>
         <h1 style={{margin:'6px 0', fontSize:26, color:'white'}}>Pithapuram Vari Thaluka</h1>
@@ -190,23 +261,16 @@ function Menu({ table }) {
       <div style={{maxWidth:500, margin:'auto', padding:16}}>
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Item search cheyyi... (ex: biryani)" style={{width:'100%', padding:13, borderRadius:12, border:'1px solid #ddd', marginBottom:12, boxSizing:'border-box', fontSize:15, background:'white', color:'#111'}} />
 
-        {/* VEG ONLY + CATEGORY CHIPS */}
         <div style={{display:'flex', gap:8, overflowX:'auto', paddingBottom:10, marginBottom:6}}>
-          <button onClick={()=>setVegOnly(!vegOnly)} style={{whiteSpace:'nowrap', padding:'8px 14px', borderRadius:20, border:'1px solid #16a34a', background: vegOnly ? '#16a34a' : 'white', color: vegOnly ? 'white' : '#16a34a', fontWeight:'bold'}}>
-            🟢 Veg Only
-          </button>
+          <button onClick={()=>setVegOnly(!vegOnly)} style={{whiteSpace:'nowrap', padding:'8px 14px', borderRadius:20, border:'1px solid #16a34a', background: vegOnly ? '#16a34a' : 'white', color: vegOnly ? 'white' : '#16a34a', fontWeight:'bold'}}>🟢 Veg Only</button>
           {allCats.map(cat => (
-            <button key={cat} onClick={()=>goToCat(cat)} style={{whiteSpace:'nowrap', padding:'8px 14px', borderRadius:20, border:'1px solid #ddd', background:'white', color:'#111'}}>
-              {CAT_EMOJI[cat] || '🍽️'} {cat}
-            </button>
+            <button key={cat} onClick={()=>goToCat(cat)} style={{whiteSpace:'nowrap', padding:'8px 14px', borderRadius:20, border:'1px solid #ddd', background:'white', color:'#111'}}>{CAT_EMOJI[cat] || '🍽️'} {cat}</button>
           ))}
         </div>
 
         {cats.map(cat => (
           <div key={cat} id={'cat-' + cat} style={{scrollMarginTop:10}}>
-            <h2 style={{background:'linear-gradient(90deg,#dc2626,#ea580c)', color:'white', padding:'10px 14px', borderRadius:10, fontSize:18, marginTop:22}}>
-              {CAT_EMOJI[cat] || '🍽️'} {cat}
-            </h2>
+            <h2 style={{background:'linear-gradient(90deg,#dc2626,#ea580c)', color:'white', padding:'10px 14px', borderRadius:10, fontSize:18, marginTop:22}}>{CAT_EMOJI[cat] || '🍽️'} {cat}</h2>
             {filtered.filter(m=>m.cat===cat).map(m=>(
               <div key={m.id} style={{display:'flex', justifyContent:'space-between', alignItems:'center', background:'white', padding:14, marginBottom:10, borderRadius:14, boxShadow:'0 2px 8px rgba(0,0,0,0.08)', color:'#111'}}>
                 <div style={{paddingRight:10}}>
@@ -235,12 +299,11 @@ function Menu({ table }) {
         {filtered.length===0 && <p style={{textAlign:'center', padding:30, color:'#111'}}>Items emi dorakaledu. Vere peru try cheyyi.</p>}
       </div>
 
-      {/* BOTTOM BAR */}
       <div style={{position:'fixed', bottom:0, left:0, right:0, background:'white', borderTop:'1px solid #eee', padding:12, boxShadow:'0 -3px 12px rgba(0,0,0,0.1)', color:'#111'}}>
         <div style={{maxWidth:500, margin:'auto'}}>
           <div style={{display:'flex', justifyContent:'space-between', marginBottom:8}}><b>{itemCount} items</b><b>Total: ₹{total}</b></div>
-          <button onClick={placeOrder} disabled={placing} style={{width:'100%', padding:14, background: itemCount ? '#22c55e' : '#9ca3af', color:'white', fontSize:18, border:'none', borderRadius:12, opacity: placing ? 0.6 : 1, fontWeight:'bold'}}>
-            {placing ? 'Placing Order...' : 'Place Order →'}
+          <button onClick={()=> itemCount ? setShowCart(true) : alert('Add items first')} style={{width:'100%', padding:14, background: itemCount ? '#22c55e' : '#9ca3af', color:'white', fontSize:18, border:'none', borderRadius:12, fontWeight:'bold'}}>
+            {itemCount ? `Review Cart • ₹${total} →` : 'Add Items to Order'}
           </button>
         </div>
       </div>
@@ -248,7 +311,6 @@ function Menu({ table }) {
   )
 }
 
-// KITCHEN DASHBOARD
 function Kitchen() {
   const [orders, setOrders] = useState([])
   const load = () => {
