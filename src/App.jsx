@@ -17,7 +17,7 @@ function Home() {
   const tables = ['T1','T2','T3','T4','T5','T6']
   return (
     <div style={{padding:20, textAlign:'center', fontFamily:'sans-serif'}}>
-      <h1>🍽️ My Restaurant</h1>
+      <h1>🍽️ Pithapuram vari thaluka</h1>
       <p>Scan any table QR to order</p>
       <div style={{display:'flex', flexWrap:'wrap', gap:20, justifyContent:'center'}}>
         {tables.map(t => (
