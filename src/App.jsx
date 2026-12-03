@@ -119,6 +119,22 @@ function Menu({ table }) {
   const [search, setSearch] = useState('')
   const [vegOnly, setVegOnly] = useState(false)
   const [lastOrder, setLastOrder] = useState([])
+  const [called, setCalled] = useState(false)
+
+  const callWaiter = async () => {
+    try {
+      const res = await fetch(`${API}/api/calls`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({table})
+      })
+      if (!res.ok) throw new Error('failed')
+      setCalled(true)
+      alert('🔔 Waiter ki message vellindi. Konchem wait cheyyi.')
+      setTimeout(()=>setCalled(false), 30000)
+    } catch {
+      alert('Call vellaledu. Malli try cheyyi.')
+    }
+  }
 
   useEffect(() => {
     if (!placed || !orderId) return
@@ -195,7 +211,8 @@ function Menu({ table }) {
           ))}
         </div>
         <p style={{color:'#111'}}>Status automatic ga update avuthundi, refresh cheyyalsina avasaram ledu.</p>
-        <button onClick={()=>{setPlaced(false); setOrderId(null); setStatus('pending'); setLastOrder([])}} style={{padding:12, borderRadius:10, background:'#dc2626', color:'white', border:'none', fontWeight:'bold'}}>Order More</button>
+        <button onClick={()=>{setPlaced(false); setOrderId(null); setStatus('pending'); setLastOrder([])}} style={{padding:12, borderRadius:10, background:'#dc2626', color:'white', border:'none', fontWeight:'bold', marginRight:8}}>Order More</button>
+        <button onClick={callWaiter} disabled={called} style={{padding:12, borderRadius:10, background: called ? '#9ca3af' : '#f59e0b', color:'white', border:'none', fontWeight:'bold'}}>{called ? '🔔 Waiter Vastunnaru...' : '🔔 Call Waiter'}</button>
       </div>
     )
   }
@@ -277,6 +294,9 @@ function Menu({ table }) {
         <h1 style={{margin:'6px 0', fontSize:26, color:'white'}}>Pithapuram Vari Thaluka</h1>
         <p style={{margin:0, opacity:0.9, color:'white'}}>Authentic Taste • Fresh & Hot</p>
         <div style={{display:'inline-block', marginTop:12, background:'white', color:'#dc2626', padding:'6px 16px', borderRadius:20, fontWeight:'bold'}}>Table {table}</div>
+        <div>
+          <button onClick={callWaiter} disabled={called} style={{marginTop:12, padding:'10px 20px', borderRadius:20, background: called ? '#9ca3af' : '#f59e0b', color:'white', border:'none', fontWeight:'bold', fontSize:15}}>{called ? '🔔 Waiter Vastunnaru...' : '🔔 Call Waiter'}</button>
+        </div>
       </div>
 
       <div style={{maxWidth:500, margin:'auto', padding:16}}>
@@ -334,22 +354,24 @@ function Menu({ table }) {
 
 function Kitchen() {
   const [orders, setOrders] = useState([])
+  const [calls, setCalls] = useState([])
   const [pass, setPass] = useState(sessionStorage.getItem('adminPass') || '')
   const [authed, setAuthed] = useState(false)
   const [error, setError] = useState('')
   const [soundOn, setSoundOn] = useState(false)
   const audioRef = useRef(null)
   const seenIdsRef = useRef(new Set())
+  const seenCallsRef = useRef(new Set())
   const firstLoadRef = useRef(true)
 
-  const beep = () => {
+  const beep = (freq = 880) => {
     if (!audioRef.current) return
     const ctx = audioRef.current
     ;[0, 0.35, 0.7].forEach(delay => {
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()
       osc.connect(gain); gain.connect(ctx.destination)
-      osc.frequency.value = 880
+      osc.frequency.value = freq
       gain.gain.value = 0.3
       osc.start(ctx.currentTime + delay)
       osc.stop(ctx.currentTime + delay + 0.25)
@@ -359,7 +381,7 @@ function Kitchen() {
   const enableSound = () => {
     audioRef.current = new (window.AudioContext || window.webkitAudioContext)()
     setSoundOn(true)
-    setTimeout(beep, 100)
+    setTimeout(()=>beep(), 100)
   }
 
   const load = async (p) => {
@@ -368,10 +390,20 @@ function Kitchen() {
       if (!res.ok) throw new Error('wrong')
       const data = await res.json()
       const newOnes = data.filter(o => o.status === 'pending' && !seenIdsRef.current.has(o.id))
-      if (!firstLoadRef.current && newOnes.length > 0) beep()
+      if (!firstLoadRef.current && newOnes.length > 0) beep(880)
       data.forEach(o => seenIdsRef.current.add(o.id))
-      firstLoadRef.current = false
       setOrders(data)
+
+      const cres = await fetch(`${API}/api/calls`, { headers: { 'x-admin-password': p } })
+      if (cres.ok) {
+        const cdata = await cres.json()
+        const newCalls = cdata.filter(c => !seenCallsRef.current.has(c.id))
+        if (!firstLoadRef.current && newCalls.length > 0) beep(660)
+        cdata.forEach(c => seenCallsRef.current.add(c.id))
+        setCalls(cdata)
+      }
+
+      firstLoadRef.current = false
       setAuthed(true)
       setError('')
       sessionStorage.setItem('adminPass', p)
@@ -401,6 +433,17 @@ function Kitchen() {
     } catch (e) {
       alert('Status update avvaledu. Server connection check cheyyi.')
     }
+  }
+
+  const doneCall = async (id) => {
+    try {
+      await fetch(`${API}/api/calls/${id}`, {
+        method:'PATCH',
+        headers:{'Content-Type':'application/json', 'x-admin-password': pass},
+        body: JSON.stringify({done:true})
+      })
+      load(pass)
+    } catch {}
   }
 
   const printBill = (o) => {
@@ -477,6 +520,18 @@ function Kitchen() {
       <button onClick={enableSound} style={{padding:'10px 20px', borderRadius:10, border:'none', background: soundOn ? '#22c55e' : '#dc2626', color:'white', fontWeight:'bold', fontSize:15, marginBottom:14}}>
         {soundOn ? '🔔 Sound ON undi' : '🔕 Sound ON Cheyyi (Important!)'}
       </button>
+
+      {calls.length > 0 && (
+        <div style={{marginBottom:18}}>
+          {calls.map(c=>(
+            <div key={c.id} style={{display:'flex', justifyContent:'space-between', alignItems:'center', background:'#f59e0b', color:'white', padding:'14px 18px', borderRadius:12, marginBottom:8}}>
+              <b style={{fontSize:18}}>🔔 Table {c.table} — Waiter Kavali!</b>
+              <button onClick={()=>doneCall(c.id)} style={{background:'white', color:'#b45309', border:'none', borderRadius:8, padding:'8px 16px', fontWeight:'bold'}}>Done ✓</button>
+            </div>
+          ))}
+        </div>
+      )}
+
       {activeOrders.length===0 && <p style={{color:'#111'}}>No active orders. Phone lo order pettu.</p>}
       <div style={{display:'flex', flexWrap:'wrap', gap:15}}>
         {activeOrders.map(o=>(
