@@ -34,6 +34,24 @@ const MENU = [
   ...M('Beverages', [['Assorted Cold Drinks 300ml',49],['Packaged Drinking Water',20],['Fresh Lime Water',59],['Fresh Lime Soda',30],['Irani Tea',35],['Coffee',35]]),
 ].map((m, i) => ({ id: i + 1, ...m }))
 
+// Veg / Non-veg detect
+const NONVEG_WORDS = ['chicken','mutton','egg','fish','prawn','gosht','haleem','paya','shorba','tangadi','murgh','non-veg','non veg','party pack','platter','keema','laal maas','rogan','kebab','tikka chicken']
+function isVeg(item) {
+  const text = (item.name + ' ' + item.cat).toLowerCase()
+  if (item.cat.includes('Non-Veg') || item.cat.includes('Chicken') || item.cat.includes('Mutton') || item.cat.includes('Sea Food') || item.cat.includes('Haleem') || item.cat.includes('Paya') || item.cat.includes('Grill')) return false
+  return !NONVEG_WORDS.some(w => text.includes(w))
+}
+
+const CAT_EMOJI = {
+  'Veg Soup':'🍲','Non-Veg Soup':'🍲','Salads':'🥗','Raita':'🥣','Indian Starters':'🔥',
+  'Chinese Veg Starters':'🥟','Chinese Chicken Starters':'🍗','Chinese Fish & Prawns Starters':'🦐',
+  'Tandoori Veg Starters':'🧀','Tandoori Non-Veg Starters':'🍢','Veg Biryani':'🍚',
+  'Zaffrani Chicken Biryani':'🍗','Zaffrani Mutton Biryani':'🍖','Sea Food Biryani':'🦐',
+  'Fried Rice':'🍚','Noodles':'🍜','Rice & Pulao':'🍚','Veg Main Course':'🥘',
+  'Chicken Main Course':'🍗','Mutton Main Course':'🍖','Shawarma':'🌯','Haleem':'🍲',
+  'Mutton Paya':'🍲','Chicken Grill':'🔥','Indian Breads':'🫓','Desserts':'🍮','Beverages':'🥤'
+}
+
 function App() {
   const params = new URLSearchParams(window.location.search)
   const kitchenMode = params.get('kitchen') === '1'
@@ -48,12 +66,12 @@ function App() {
 function Home() {
   const tables = ['T1','T2','T3','T4','T5','T6']
   return (
-    <div style={{padding:20, textAlign:'center', fontFamily:'sans-serif'}}>
+    <div style={{padding:20, textAlign:'center', fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111'}}>
       <h1>🍽️ Pithapuram Vari Thaluka</h1>
       <p>Scan any table QR to order</p>
       <div style={{display:'flex', flexWrap:'wrap', gap:20, justifyContent:'center'}}>
         {tables.map(t => (
-          <div key={t} style={{border:'1px solid #ddd', padding:15, borderRadius:12}}>
+          <div key={t} style={{border:'1px solid #ddd', padding:15, borderRadius:12, background:'white'}}>
             <h2>{t}</h2>
             <img src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`${window.location.origin}/?table=${t}`)}`} alt={t} />
             <p>Scan to Order</p>
@@ -74,6 +92,7 @@ function Menu({ table }) {
   const [status, setStatus] = useState('pending')
   const [placing, setPlacing] = useState(false)
   const [search, setSearch] = useState('')
+  const [vegOnly, setVegOnly] = useState(false)
 
   useEffect(() => {
     if (!placed || !orderId) return
@@ -129,7 +148,7 @@ function Menu({ table }) {
     const labels = {pending:'⏳ Pending', preparing:'👨‍🍳 Preparing', ready:'✅ Ready', served:'🍽️ Served'}
     const current = steps.indexOf(status)
     return (
-      <div style={{padding:30, textAlign:'center', fontFamily:'sans-serif', maxWidth:500, margin:'auto'}}>
+      <div style={{padding:30, textAlign:'center', fontFamily:'sans-serif', maxWidth:500, margin:'auto', background:'#fff8f0', minHeight:'100vh', color:'#111'}}>
         <h1>✅ Order Placed!</h1>
         <p>Table {table} {orderId ? `- Order #${orderId}` : ''}</p>
         <h2 style={{background:'#dcfce7', color:'#14532d', padding:12, borderRadius:10}}>{labels[status] || status}</h2>
@@ -146,34 +165,82 @@ function Menu({ table }) {
     )
   }
 
-  const filtered = MENU.filter(m => m.name.toLowerCase().includes(search.toLowerCase()))
+  const filtered = MENU.filter(m =>
+    m.name.toLowerCase().includes(search.toLowerCase()) &&
+    (!vegOnly || isVeg(m))
+  )
   const cats = [...new Set(filtered.map(m => m.cat))]
+  const allCats = [...new Set(MENU.map(m => m.cat))]
+
+  const goToCat = (cat) => {
+    const el = document.getElementById('cat-' + cat)
+    if (el) el.scrollIntoView({ behavior:'smooth' })
+  }
 
   return (
-    <div style={{padding:16, fontFamily:'sans-serif', maxWidth:500, margin:'auto', paddingBottom:90}}>
-      <h1>🍽️ Pithapuram Vari Thaluka</h1>
-      <p>Menu - Table {table}</p>
-      <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Item search cheyyi... (ex: biryani)" style={{width:'100%', padding:12, borderRadius:10, border:'1px solid #ccc', marginBottom:15, boxSizing:'border-box'}} />
-      {cats.map(cat => (
-        <div key={cat}>
-          <h2 style={{background:'#dc2626', color:'white', padding:'8px 12px', borderRadius:8}}>{cat}</h2>
-          {filtered.filter(m=>m.cat===cat).map(m=>(
-            <div key={m.id} style={{display:'flex', justifyContent:'space-between', alignItems:'center', border:'1px solid #ddd', padding:12, marginBottom:10, borderRadius:10}}>
-              <div><b>{m.name}</b><br/>₹{m.price}</div>
-              <div style={{display:'flex', alignItems:'center', gap:6}}>
-                <button onClick={()=>remove(m.id)} style={{width:32, height:32, borderRadius:8}}>-</button>
-                <span style={{minWidth:20, textAlign:'center'}}>{cart[m.id]||0}</span>
-                <button onClick={()=>add(m.id)} style={{width:32, height:32, borderRadius:8, background:'#22c55e', color:'white', border:'none'}}>+</button>
-              </div>
-            </div>
+    <div style={{fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111', paddingBottom:100}}>
+      {/* HEADER BANNER */}
+      <div style={{background:'linear-gradient(135deg,#dc2626,#ea580c)', color:'white', padding:'28px 20px', textAlign:'center'}}>
+        <div style={{fontSize:40}}>🍽️</div>
+        <h1 style={{margin:'6px 0', fontSize:26}}>Pithapuram Vari Thaluka</h1>
+        <p style={{margin:0, opacity:0.9}}>Authentic Taste • Fresh & Hot</p>
+        <div style={{display:'inline-block', marginTop:12, background:'white', color:'#dc2626', padding:'6px 16px', borderRadius:20, fontWeight:'bold'}}>Table {table}</div>
+      </div>
+
+      <div style={{maxWidth:500, margin:'auto', padding:16}}>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Item search cheyyi... (ex: biryani)" style={{width:'100%', padding:13, borderRadius:12, border:'1px solid #ddd', marginBottom:12, boxSizing:'border-box', fontSize:15, background:'white', color:'#111'}} />
+
+        {/* VEG ONLY + CATEGORY CHIPS */}
+        <div style={{display:'flex', gap:8, overflowX:'auto', paddingBottom:10, marginBottom:6}}>
+          <button onClick={()=>setVegOnly(!vegOnly)} style={{whiteSpace:'nowrap', padding:'8px 14px', borderRadius:20, border:'1px solid #16a34a', background: vegOnly ? '#16a34a' : 'white', color: vegOnly ? 'white' : '#16a34a', fontWeight:'bold'}}>
+            🟢 Veg Only
+          </button>
+          {allCats.map(cat => (
+            <button key={cat} onClick={()=>goToCat(cat)} style={{whiteSpace:'nowrap', padding:'8px 14px', borderRadius:20, border:'1px solid #ddd', background:'white', color:'#111'}}>
+              {CAT_EMOJI[cat] || '🍽️'} {cat}
+            </button>
           ))}
         </div>
-      ))}
-      <div style={{position:'fixed', bottom:0, left:0, right:0, background:'white', borderTop:'1px solid #ddd', padding:12}}>
+
+        {cats.map(cat => (
+          <div key={cat} id={'cat-' + cat} style={{scrollMarginTop:10}}>
+            <h2 style={{background:'linear-gradient(90deg,#dc2626,#ea580c)', color:'white', padding:'10px 14px', borderRadius:10, fontSize:18, marginTop:22}}>
+              {CAT_EMOJI[cat] || '🍽️'} {cat}
+            </h2>
+            {filtered.filter(m=>m.cat===cat).map(m=>(
+              <div key={m.id} style={{display:'flex', justifyContent:'space-between', alignItems:'center', background:'white', padding:14, marginBottom:10, borderRadius:14, boxShadow:'0 2px 8px rgba(0,0,0,0.08)'}}>
+                <div style={{paddingRight:10}}>
+                  <div style={{display:'flex', alignItems:'center', gap:6}}>
+                    <span style={{display:'inline-flex', width:16, height:16, border:`2px solid ${isVeg(m) ? '#16a34a' : '#dc2626'}`, borderRadius:4, alignItems:'center', justifyContent:'center', flexShrink:0}}>
+                      <span style={{width:8, height:8, borderRadius:'50%', background: isVeg(m) ? '#16a34a' : '#dc2626'}}></span>
+                    </span>
+                    <b style={{fontSize:15}}>{m.name}</b>
+                  </div>
+                  <div style={{marginTop:5, color:'#16a34a', fontWeight:'bold', fontSize:16}}>₹{m.price}</div>
+                </div>
+                {cart[m.id] ? (
+                  <div style={{display:'flex', alignItems:'center', gap:6, background:'#22c55e', borderRadius:10, padding:4}}>
+                    <button onClick={()=>remove(m.id)} style={{width:32, height:32, borderRadius:8, border:'none', background:'white', color:'#16a34a', fontSize:18, fontWeight:'bold'}}>-</button>
+                    <span style={{minWidth:20, textAlign:'center', color:'white', fontWeight:'bold'}}>{cart[m.id]}</span>
+                    <button onClick={()=>add(m.id)} style={{width:32, height:32, borderRadius:8, border:'none', background:'white', color:'#16a34a', fontSize:18, fontWeight:'bold'}}>+</button>
+                  </div>
+                ) : (
+                  <button onClick={()=>add(m.id)} style={{padding:'9px 20px', borderRadius:10, background:'white', color:'#16a34a', border:'2px solid #22c55e', fontWeight:'bold', fontSize:15}}>ADD +</button>
+                )}
+              </div>
+            ))}
+          </div>
+        ))}
+
+        {filtered.length===0 && <p style={{textAlign:'center', padding:30}}>Items emi dorakaledu. Vere peru try cheyyi.</p>}
+      </div>
+
+      {/* BOTTOM BAR */}
+      <div style={{position:'fixed', bottom:0, left:0, right:0, background:'white', borderTop:'1px solid #eee', padding:12, boxShadow:'0 -3px 12px rgba(0,0,0,0.1)'}}>
         <div style={{maxWidth:500, margin:'auto'}}>
           <div style={{display:'flex', justifyContent:'space-between', marginBottom:8}}><b>{itemCount} items</b><b>Total: ₹{total}</b></div>
-          <button onClick={placeOrder} disabled={placing} style={{width:'100%', padding:14, background:'#22c55e', color:'white', fontSize:18, border:'none', borderRadius:10, opacity: placing ? 0.6 : 1}}>
-            {placing ? 'Placing Order...' : 'Place Order'}
+          <button onClick={placeOrder} disabled={placing} style={{width:'100%', padding:14, background: itemCount ? '#22c55e' : '#9ca3af', color:'white', fontSize:18, border:'none', borderRadius:12, opacity: placing ? 0.6 : 1, fontWeight:'bold'}}>
+            {placing ? 'Placing Order...' : 'Place Order →'}
           </button>
         </div>
       </div>
@@ -202,7 +269,7 @@ function Kitchen() {
   }
   const activeOrders = orders.filter(o => o.status !== 'served')
   return (
-    <div style={{padding:20, fontFamily:'sans-serif'}}>
+    <div style={{padding:20, fontFamily:'sans-serif', background:'#fff8f0', minHeight:'100vh', color:'#111'}}>
       <h1>👨‍🍳 Kitchen Dashboard</h1>
       <p>{activeOrders.length} Active Orders | Auto-refresh every 2 sec</p>
       {activeOrders.length===0 && <p>No active orders. Phone lo order pettu.</p>}
