@@ -7,6 +7,8 @@ const app = express()
 app.use(cors())
 app.use(express.json())
 
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || ''
+
 let menu = [
   {id:1,name:'Veg Biryani',price:180},
   {id:2,name:'Chicken Biryani',price:250},
@@ -16,8 +18,25 @@ let menu = [
 let orders = []
 let nextId = 1
 
+function checkAdmin(req, res, next) {
+  if (!ADMIN_PASSWORD) return res.status(500).json({error:'Admin password set cheyyaledu'})
+  if (req.headers['x-admin-password'] !== ADMIN_PASSWORD) {
+    return res.status(401).json({error:'Wrong password'})
+  }
+  next()
+}
+
 app.get('/api/menu', (req,res)=> res.json(menu))
-app.get('/api/orders', (req,res)=> res.json(orders.slice().reverse()))
+
+// Kitchen ki matrame: password tho motham orders
+app.get('/api/orders', checkAdmin, (req,res)=> res.json(orders.slice().reverse()))
+
+// Customer ki: tana order status matrame
+app.get('/api/orders/:id', (req,res)=>{
+  const o = orders.find(x=>x.id==req.params.id)
+  if (!o) return res.status(404).json({error:'Order dorakaledu'})
+  res.json({id:o.id, table:o.table, status:o.status})
+})
 
 app.post('/api/orders', (req,res)=>{
   const order = { id: nextId++, status:'pending', ...req.body }
@@ -26,7 +45,7 @@ app.post('/api/orders', (req,res)=>{
   res.json(order)
 })
 
-app.patch('/api/orders/:id', (req,res)=>{
+app.patch('/api/orders/:id', checkAdmin, (req,res)=>{
   const o = orders.find(x=>x.id==req.params.id)
   if(o) o.status = req.body.status
   res.json(o)
