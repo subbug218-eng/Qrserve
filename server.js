@@ -1,4 +1,5 @@
 import express from 'express'
+import cors from 'cors'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -6,6 +7,7 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
 const app = express()
+app.use(cors())
 app.use(express.json())
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'thaluka123'
@@ -65,7 +67,8 @@ app.patch('/api/calls/:id', checkAdmin, (req, res) => {
 
 app.use(express.static(path.join(__dirname, 'dist')))
 
-app.get('*', (req, res) => {
+// SPA fallback (Express 5 fix)
+app.use((req, res) => {
   res.sendFile(path.join(__dirname, 'dist', 'index.html'))
 })
 
